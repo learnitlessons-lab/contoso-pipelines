@@ -1,0 +1,37 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Run the tests
+        run: pytest -q --junitxml=results.xml
+      - name: Write the job summary
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          s = ET.parse('results.xml').getroot()
+          s = s.find('testsuite') if s.tag == 'testsuites' else s
+          t, f, e, k = (int(s.get(a, 0)) for a in ('tests', 'failures', 'errors', 'skipped'))
+          print('### Test results')
+          print('| Total | Passed | Failed | Skipped |')
+          print('|---|---|---|---|')
+          print(f'| {t} | {t - f - e - k} | {f + e} | {k} |')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: results.xml
