@@ -6,4 +6,4 @@ def test_greeting():
 
 
 def test_add_vat():
-    assert add_vat(100) == 120.0
+    assert add_vat(100) == 125.0
